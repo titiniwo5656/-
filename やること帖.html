@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>やること帳</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+:root{
+  --paper: #F3EEDD;
+  --paper-slip: #FBF8EE;
+  --ink: #2A2521;
+  --ink-soft: #6B6155;
+  --shu: #B23A2E;
+  --shu-soft: #C9584C;
+  --ai: #33475B;
+  --line: #DAD0B4;
+  --line-soft: #E7DFC7;
+}
+
+*{ box-sizing: border-box; }
+
+body{
+  margin:0;
+  font-family: 'Noto Sans JP', sans-serif;
+  background:
+    radial-gradient(ellipse at top left, rgba(178,58,46,0.05), transparent 40%),
+    var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+  padding: 32px 16px 80px;
+}
+
+.wrap{
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+header{
+  display:flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 28px;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 14px;
+}
+
+h1{
+  font-family: 'Noto Serif JP', serif;
+  font-weight: 700;
+  font-size: 28px;
+  margin: 0;
+  letter-spacing: 0.06em;
+}
+
+.subtitle{
+  font-size: 12px;
+  color: var(--ink-soft);
+  letter-spacing: 0.05em;
+}
+
+/* --- Add form: memo slip --- */
+.add-card{
+  background: var(--paper-slip);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  box-shadow: 2px 3px 0 rgba(42,37,33,0.06);
+  padding: 16px;
+  margin-bottom: 24px;
+  position: relative;
+}
+.add-card::before{
+  content: "";
+  position: absolute;
+  left: 16px; right: 16px; top: 44px;
+  height: 1px;
+  background: var(--line-soft);
+}
+.add-row{
+  display:flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+input[type="text"]{
+  flex: 1 1 220px;
+  border: none;
+  background: transparent;
+  font-family: 'Noto Serif JP', serif;
+  font-size: 17px;
+  padding: 8px 2px;
+  color: var(--ink);
+  outline: none;
+}
+input[type="text"]::placeholder{ color: #B7AD95; }
+
+.add-meta{
+  display:flex;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.add-meta input[type="date"], .add-meta select{
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 3px;
+  padding: 6px 8px;
+  color: var(--ink-soft);
+}
+.add-btn{
+  margin-left: auto;
+  background: var(--ink);
+  color: var(--paper-slip);
+  border: none;
+  border-radius: 3px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.add-btn:hover{ background: var(--shu); }
+
+/* --- Tabs --- */
+.tabs{
+  display:flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.tab{
+  background: none;
+  border: none;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 13px;
+  padding: 8px 14px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tab.active{
+  color: var(--ink);
+  border-bottom-color: var(--shu);
+  font-weight: 700;
+}
+.tab .count{
+  font-size: 11px;
+  color: #A79C82;
+  margin-left: 3px;
+}
+
+.sort-btn{
+  margin-left: auto;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  padding: 5px 12px;
+  cursor: pointer;
+}
+.sort-btn:hover{ border-color: var(--ai); color: var(--ai); }
+.tabs-bar{ display:flex; align-items:center; margin-bottom:18px; border-bottom:1px solid var(--line);}
+.tabs-bar .tabs{ border-bottom:none; margin-bottom:0; }
+
+/* --- Groups --- */
+.group{ margin-bottom: 22px; }
+.group-label{
+  font-family: 'Noto Serif JP', serif;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  color: var(--ink-soft);
+  margin-bottom: 8px;
+  display:flex;
+  align-items:center;
+  gap: 8px;
+}
+.group-label.overdue{ color: var(--shu); }
+.group-label::after{
+  content:"";
+  flex:1;
+  height:1px;
+  background: var(--line-soft);
+}
+
+/* --- Task row (slip) --- */
+.task-row{
+  display:flex;
+  align-items:center;
+  gap: 12px;
+  background: var(--paper-slip);
+  border: 1px solid var(--line-soft);
+  border-left: 3px solid var(--ai);
+  border-radius: 2px;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  position: relative;
+  transition: transform 0.12s ease;
+}
+.task-row.priority-high{ border-left-color: var(--shu); }
+.task-row.priority-low{ border-left-color: #B7AD95; }
+.task-row.overdue{ background: #FBF1EC; }
+.task-row.is-done{ opacity: 0.55; }
+.task-row.is-done .task-title{ text-decoration: line-through; text-decoration-color: var(--ink-soft); }
+
+.stamp-btn{
+  width: 30px; height: 30px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--ink-soft);
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  display:flex; align-items:center; justify-content:center;
+}
+.stamp-btn:hover{ border-color: var(--shu); }
+.stamp-mark{
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--shu);
+  color: var(--shu);
+  font-family: 'Noto Serif JP', serif;
+  font-size: 12px;
+  font-weight: 700;
+  display:flex; align-items:center; justify-content:center;
+  transform: rotate(-14deg);
+  opacity: 0.9;
+}
+.task-row.stamping .stamp-mark{
+  animation: stampIn 0.35s ease-out;
+}
+@keyframes stampIn{
+  0%{ transform: scale(2.4) rotate(-14deg); opacity: 0; }
+  60%{ transform: scale(0.9) rotate(-14deg); opacity: 1; }
+  100%{ transform: scale(1) rotate(-14deg); opacity: 0.9; }
+}
+
+.task-main{ flex:1; min-width: 0; }
+.task-title{
+  font-size: 15px;
+  word-break: break-word;
+}
+.task-meta{
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+.task-meta.overdue-text{ color: var(--shu); font-weight: 700; }
+
+.delete-btn{
+  flex: none;
+  background: none;
+  border: none;
+  color: #C4B9A0;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px 6px;
+  line-height: 1;
+}
+.delete-btn:hover{ color: var(--shu); }
+
+.empty-state{
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--ink-soft);
+}
+.empty-state .glyph{
+  font-family: 'Noto Serif JP', serif;
+  font-size: 32px;
+  color: var(--line);
+  margin-bottom: 10px;
+}
+.empty-state p{ font-size: 13px; margin: 4px 0; }
+
+.loading{ text-align:center; color: var(--ink-soft); font-size: 13px; padding: 40px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>やること帳</h1>
+      <div class="subtitle">今日書いた分は、今日のうちに片づける</div>
+    </div>
+  </header>
+
+  <form class="add-card" id="addForm">
+    <div class="add-row">
+      <input type="text" id="titleInput" placeholder="何を書きますか" maxlength="120" required>
+    </div>
+    <div class="add-meta">
+      <input type="date" id="dueInput">
+      <select id="priorityInput">
+        <option value="mid" selected>優先度: 中</option>
+        <option value="high">優先度: 高</option>
+        <option value="low">優先度: 低</option>
+      </select>
+      <button type="submit" class="add-btn">書き足す</button>
+    </div>
+  </form>
+
+  <div class="tabs-bar">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-filter="active">未完了 <span class="count" id="count-active">0</span></button>
+      <button class="tab" data-filter="all">すべて <span class="count" id="count-all">0</span></button>
+      <button class="tab" data-filter="done">完了 <span class="count" id="count-done">0</span></button>
+    </div>
+    <button class="sort-btn" id="sortBtn">並び順: 期限</button>
+  </div>
+
+  <div id="list">
+    <div class="loading">読み込み中…</div>
+  </div>
+</div>
+
+<script>
+let tasks = [];
+let filter = 'active';
+let sortMode = 'due'; // 'due' | 'priority' | 'created'
+const STORAGE_KEY = 'tasks-v1';
+
+function escapeHtml(str){
+  return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function loadTasks(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    tasks = raw ? JSON.parse(raw) : [];
+  }catch(e){
+    tasks = [];
+  }
+  render();
+}
+
+async function saveTasks(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  }catch(e){
+    console.error('保存に失敗しました', e);
+  }
+}
+
+function todayStr(){
+  const d = new Date();
+  d.setHours(0,0,0,0);
+  return d;
+}
+
+function dueCategory(due){
+  if(!due) return 'nodate';
+  const today = todayStr();
+  const d = new Date(due + 'T00:00:00');
+  const diffDays = Math.round((d - today) / 86400000);
+  if(diffDays < 0) return 'overdue';
+  if(diffDays === 0) return 'today';
+  if(diffDays === 1) return 'tomorrow';
+  return 'later';
+}
+
+function formatDue(due){
+  if(!due) return '期限なし';
+  const cat = dueCategory(due);
+  const d = new Date(due + 'T00:00:00');
+  const label = `${d.getMonth()+1}/${d.getDate()}`;
+  if(cat === 'overdue') return `${label}（期限切れ）`;
+  if(cat === 'today') return `${label}（今日）`;
+  if(cat === 'tomorrow') return `${label}（明日）`;
+  return label;
+}
+
+const priorityLabel = { high: '高', mid: '中', low: '低' };
+const groupLabels = {
+  overdue: '期限切れ',
+  today: '今日',
+  tomorrow: '明日',
+  later: 'それ以降',
+  nodate: '期限なし'
+};
+const groupOrder = ['overdue','today','tomorrow','later','nodate'];
+const priorityOrder = { high: 0, mid: 1, low: 2 };
+
+function getFiltered(){
+  if(filter === 'active') return tasks.filter(t => !t.done);
+  if(filter === 'done') return tasks.filter(t => t.done);
+  return tasks.slice();
+}
+
+function sortTasks(list){
+  const copy = list.slice();
+  if(sortMode === 'due'){
+    copy.sort((a,b) => {
+      if(!a.due && !b.due) return 0;
+      if(!a.due) return 1;
+      if(!b.due) return -1;
+      return a.due.localeCompare(b.due);
+    });
+  } else if(sortMode === 'priority'){
+    copy.sort((a,b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
+  } else {
+    copy.sort((a,b) => a.createdAt - b.createdAt);
+  }
+  return copy;
+}
+
+function updateCounts(){
+  document.getElementById('count-active').textContent = tasks.filter(t=>!t.done).length;
+  document.getElementById('count-all').textContent = tasks.length;
+  document.getElementById('count-done').textContent = tasks.filter(t=>t.done).length;
+}
+
+function renderTaskRow(task){
+  const cat = dueCategory(task.due);
+  const isOverdue = cat === 'overdue' && !task.done;
+  return `
+    <div class="task-row priority-${task.priority} ${task.done ? 'is-done' : ''} ${isOverdue ? 'overdue' : ''}" data-id="${task.id}">
+      <button class="stamp-btn" aria-label="完了にする" data-action="toggle">
+        ${task.done ? '<span class="stamp-mark">済</span>' : ''}
+      </button>
+      <div class="task-main">
+        <div class="task-title">${escapeHtml(task.title)}</div>
+        <div class="task-meta ${isOverdue ? 'overdue-text' : ''}">${formatDue(task.due)} ・ 優先度${priorityLabel[task.priority]}</div>
+      </div>
+      <button class="delete-btn" aria-label="削除" data-action="delete">×</button>
+    </div>
+  `;
+}
+
+function render(){
+  updateCounts();
+  const listEl = document.getElementById('list');
+  const filtered = getFiltered();
+
+  if(tasks.length === 0){
+    listEl.innerHTML = `
+      <div class="empty-state">
+        <div class="glyph">白紙</div>
+        <p>まだ何も書かれていません。</p>
+        <p>最初の一枚を書きましょう。</p>
+      </div>
+    `;
+    return;
+  }
+
+  if(filtered.length === 0){
+    const msg = filter === 'done' ? 'まだ判子を押した用事がありません。' : 'すべて片づいています。今日はここまで。';
+    listEl.innerHTML = `<div class="empty-state"><p>${msg}</p></div>`;
+    return;
+  }
+
+  if(filter === 'done'){
+    const sorted = sortTasks(filtered);
+    listEl.innerHTML = `<div class="group">${sorted.map(renderTaskRow).join('')}</div>`;
+    return;
+  }
+
+  const sorted = sortTasks(filtered);
+  const groups = {};
+  sorted.forEach(t => {
+    const cat = t.done ? 'nodate' : dueCategory(t.due);
+    const key = t.done ? dueCategory(t.due) : cat;
+    if(!groups[key]) groups[key] = [];
+    groups[key].push(t);
+  });
+
+  let html = '';
+  groupOrder.forEach(key => {
+    if(groups[key] && groups[key].length){
+      html += `
+        <div class="group">
+          <div class="group-label ${key === 'overdue' ? 'overdue' : ''}">${groupLabels[key]}</div>
+          ${groups[key].map(renderTaskRow).join('')}
+        </div>
+      `;
+    }
+  });
+  listEl.innerHTML = html;
+}
+
+function addTask(title, due, priority){
+  tasks.push({
+    id: 't' + Date.now() + Math.random().toString(36).slice(2,7),
+    title,
+    due: due || null,
+    priority,
+    done: false,
+    createdAt: Date.now()
+  });
+  saveTasks();
+  render();
+}
+
+function toggleTask(id){
+  const t = tasks.find(t => t.id === id);
+  if(!t) return;
+  t.done = !t.done;
+  saveTasks();
+
+  if(t.done){
+    render();
+    const row = document.querySelector(`.task-row[data-id="${id}"]`);
+    if(row) row.classList.add('stamping');
+  } else {
+    render();
+  }
+}
+
+function deleteTask(id){
+  tasks = tasks.filter(t => t.id !== id);
+  saveTasks();
+  render();
+}
+
+document.getElementById('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const titleInput = document.getElementById('titleInput');
+  const dueInput = document.getElementById('dueInput');
+  const priorityInput = document.getElementById('priorityInput');
+  const title = titleInput.value.trim();
+  if(!title) return;
+  addTask(title, dueInput.value, priorityInput.value);
+  titleInput.value = '';
+  dueInput.value = '';
+  priorityInput.value = 'mid';
+  titleInput.focus();
+});
+
+document.getElementById('tabs').addEventListener('click', e => {
+  const btn = e.target.closest('.tab');
+  if(!btn) return;
+  filter = btn.dataset.filter;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b === btn));
+  render();
+});
+
+document.getElementById('sortBtn').addEventListener('click', () => {
+  const modes = ['due','priority','created'];
+  const labels = { due: '期限', priority: '優先度', created: '追加順' };
+  const idx = modes.indexOf(sortMode);
+  sortMode = modes[(idx + 1) % modes.length];
+  document.getElementById('sortBtn').textContent = `並び順: ${labels[sortMode]}`;
+  render();
+});
+
+document.getElementById('list').addEventListener('click', e => {
+  const row = e.target.closest('.task-row');
+  if(!row) return;
+  const id = row.dataset.id;
+  const action = e.target.closest('button')?.dataset.action;
+  if(action === 'toggle') toggleTask(id);
+  if(action === 'delete') deleteTask(id);
+});
+
+loadTasks();
+</script>
+</body>
+</html>
